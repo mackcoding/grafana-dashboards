@@ -1,0 +1,4791 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "fishing-report-dynamic",
+    "generation": 83,
+    "creationTimestamp": "2026-04-05T07:10:10Z",
+    "labels": {},
+    "annotations": {}
+  },
+  "spec": {
+    "annotations": [
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "spec": {
+              "refId": "Anno"
+            },
+            "labels": {
+              "grafana.app/export-label": "grafana-1"
+            }
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "builtIn": true
+        }
+      }
+    ],
+    "cursorSync": "Crosshair",
+    "description": "Marine weather and fishing report dashboard. Pulls real-time atmospheric forecasts from Open-Meteo and live tide / water temperature data from NOAA CO-OPS. Five HTTP requests cover the entire dashboard via Open-Meteo's combined current+hourly+daily endpoints. Unit system (°F/°C, mph/kn/kmh/ms, ft/m, in/mm) is user-selectable via dashboard variables. Built for Grafana 13+. Requires the free Infinity Data Source plugin.",
+    "editable": true,
+    "elements": {
+      "panel-101": {
+        "kind": "Panel",
+        "spec": {
+          "id": 101,
+          "title": "Air Temp & UV",
+          "description": "Air temperature, feels-like, and UV index. Source: Open-Meteo current.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ . as $r | $r.current as $c | ($c.time) as $now | ($r.hourly.time | map(. <= $now) | map(select(.)) | length - 1) as $i | {     temperature_2m: $c.temperature_2m,     apparent_temperature: $c.apparent_temperature,     uv_index: $c.uv_index,     weather_code: $c.weather_code,     wind_speed_10m: $c.wind_speed_10m,     wind_gusts_10m: $c.wind_gusts_10m,     wind_direction_10m: $c.wind_direction_10m,     pressure_msl: $r.hourly.pressure_msl[$i],     pressure_trend_6h: (       ($r.hourly.pressure_msl[$i] // 0) - ($r.hourly.pressure_msl[($i - 6)] // 0)     ),     wind_compass: ( $c.wind_direction_10m as $d       | if   $d == null     then \"\"         elif $d < 11.25 or $d >= 348.75 then \"N ↑\"         elif $d < 33.75   then \"NNE ↗\"         elif $d < 56.25   then \"NE ↗\"         elif $d < 78.75   then \"ENE →\"         elif $d < 101.25  then \"E →\"         elif $d < 123.75  then \"ESE →\"         elif $d < 146.25  then \"SE ↘\"         elif $d < 168.75  then \"SSE ↓\"         elif $d < 191.25  then \"S ↓\"         elif $d < 213.75  then \"SSW ↓\"         elif $d < 236.25  then \"SW ↙\"         elif $d < 258.75  then \"WSW ←\"         elif $d < 281.25  then \"W ←\"         elif $d < 303.75  then \"WNW ↖\"         elif $d < 326.25  then \"NW ↖\"         else \"NNW ↑\" end     )   } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,uv_index,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=pressure_msl&past_days=1&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "filterFieldsByName",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "include": {
+                        "names": [
+                          "temperature_2m",
+                          "apparent_temperature",
+                          "uv_index"
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "text": {
+                  "titleSize": 12,
+                  "valueSize": 22
+                },
+                "textMode": "value_and_name",
+                "wideLayout": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "temperature_2m"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Air Temp"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "fahrenheit"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "blue",
+                              "value": 0
+                            },
+                            {
+                              "color": "light-blue",
+                              "value": 40
+                            },
+                            {
+                              "color": "green",
+                              "value": 50
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 80
+                            },
+                            {
+                              "color": "orange",
+                              "value": 85
+                            },
+                            {
+                              "color": "red",
+                              "value": 90
+                            },
+                            {
+                              "color": "dark-red",
+                              "value": 95
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "apparent_temperature"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Feels Like"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "fahrenheit"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "uv_index"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "UV Index"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 3
+                            },
+                            {
+                              "color": "orange",
+                              "value": 6
+                            },
+                            {
+                              "color": "red",
+                              "value": 8
+                            },
+                            {
+                              "color": "dark-red",
+                              "value": 11
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-102": {
+        "kind": "Panel",
+        "spec": {
+          "id": 102,
+          "title": "Conditions & Wind",
+          "description": "Conditions, wind direction (compass), and wind speed (gusts shown by trend color).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ . as $r | $r.current as $c | ($c.time) as $now | ($r.hourly.time | map(. <= $now) | map(select(.)) | length - 1) as $i | {     temperature_2m: $c.temperature_2m,     apparent_temperature: $c.apparent_temperature,     uv_index: $c.uv_index,     weather_code: $c.weather_code,     wind_speed_10m: $c.wind_speed_10m,     wind_gusts_10m: $c.wind_gusts_10m,     wind_direction_10m: $c.wind_direction_10m,     pressure_msl: $r.hourly.pressure_msl[$i],     pressure_trend_6h: (       ($r.hourly.pressure_msl[$i] // 0) - ($r.hourly.pressure_msl[($i - 6)] // 0)     ),     wind_compass: ( $c.wind_direction_10m as $d       | if   $d == null     then \"\"         elif $d < 11.25 or $d >= 348.75 then \"N ↑\"         elif $d < 33.75   then \"NNE ↗\"         elif $d < 56.25   then \"NE ↗\"         elif $d < 78.75   then \"ENE →\"         elif $d < 101.25  then \"E →\"         elif $d < 123.75  then \"ESE →\"         elif $d < 146.25  then \"SE ↘\"         elif $d < 168.75  then \"SSE ↓\"         elif $d < 191.25  then \"S ↓\"         elif $d < 213.75  then \"SSW ↓\"         elif $d < 236.25  then \"SW ↙\"         elif $d < 258.75  then \"WSW ←\"         elif $d < 281.25  then \"W ←\"         elif $d < 303.75  then \"WNW ↖\"         elif $d < 326.25  then \"NW ↖\"         else \"NNW ↑\" end     ), gust_disp: (($c.wind_gusts_10m|tostring) + \" mph \" + ( $c.wind_direction_10m as $d | if $d == null then \"\" elif $d < 11.25 or $d >= 348.75 then \"N\" elif $d < 33.75 then \"NNE\" elif $d < 56.25 then \"NE\" elif $d < 78.75 then \"ENE\" elif $d < 101.25 then \"E\" elif $d < 123.75 then \"ESE\" elif $d < 146.25 then \"SE\" elif $d < 168.75 then \"SSE\" elif $d < 191.25 then \"S\" elif $d < 213.75 then \"SSW\" elif $d < 236.25 then \"SW\" elif $d < 258.75 then \"WSW\" elif $d < 281.25 then \"W\" elif $d < 303.75 then \"WNW\" elif $d < 326.25 then \"NW\" else \"NNW\" end )), wind_disp: (($c.wind_speed_10m|tostring) + \" mph \" + ( $c.wind_direction_10m as $d | if $d == null then \"\" elif $d < 11.25 or $d >= 348.75 then \"N\" elif $d < 33.75 then \"NNE\" elif $d < 56.25 then \"NE\" elif $d < 78.75 then \"ENE\" elif $d < 101.25 then \"E\" elif $d < 123.75 then \"ESE\" elif $d < 146.25 then \"SE\" elif $d < 168.75 then \"SSE\" elif $d < 191.25 then \"S\" elif $d < 213.75 then \"SSW\" elif $d < 236.25 then \"SW\" elif $d < 258.75 then \"WSW\" elif $d < 281.25 then \"W\" elif $d < 303.75 then \"WNW\" elif $d < 326.25 then \"NW\" else \"NNW\" end ))   } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,uv_index,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=pressure_msl&past_days=1&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "filterFieldsByName",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "include": {
+                        "names": [
+                          "weather_code",
+                          "wind_speed_10m",
+                          "wind_gusts_10m",
+                          "wind_compass"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "excludeByName": {},
+                      "indexByName": {
+                        "weather_code": 0,
+                        "wind_speed_10m": 1,
+                        "wind_gusts_10m": 2,
+                        "wind_compass": 3
+                      },
+                      "renameByName": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "/.*/",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "text": {
+                  "titleSize": 12,
+                  "valueSize": 22
+                },
+                "textMode": "value_and_name",
+                "wideLayout": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "weather_code"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Conditions"
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "0": {
+                                "color": "green",
+                                "text": "☀️ Clear"
+                              },
+                              "1": {
+                                "color": "green",
+                                "text": "🌤️ Mainly Clear"
+                              },
+                              "2": {
+                                "color": "yellow",
+                                "text": "⛅ Partly Cloudy"
+                              },
+                              "3": {
+                                "color": "semi-dark-purple",
+                                "text": "☁️ Overcast"
+                              },
+                              "45": {
+                                "color": "text",
+                                "text": "🌫️ Fog"
+                              },
+                              "48": {
+                                "color": "blue",
+                                "text": "🌫️ Icy Fog"
+                              },
+                              "51": {
+                                "color": "blue",
+                                "text": "🌦️ Light Drizzle"
+                              },
+                              "53": {
+                                "color": "blue",
+                                "text": "🌦️ Drizzle"
+                              },
+                              "55": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Drizzle"
+                              },
+                              "61": {
+                                "color": "blue",
+                                "text": "🌦️ Light Rain"
+                              },
+                              "63": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Rain"
+                              },
+                              "65": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Rain"
+                              },
+                              "71": {
+                                "color": "light-blue",
+                                "text": "🌨️ Light Snow"
+                              },
+                              "73": {
+                                "color": "light-blue",
+                                "text": "🌨️ Snow"
+                              },
+                              "75": {
+                                "color": "blue",
+                                "text": "❄️ Heavy Snow"
+                              },
+                              "80": {
+                                "color": "blue",
+                                "text": "🌦️ Showers"
+                              },
+                              "81": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Showers"
+                              },
+                              "82": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Violent Showers"
+                              },
+                              "95": {
+                                "color": "red",
+                                "text": "⛈️ Thunderstorm"
+                              },
+                              "96": {
+                                "color": "dark-red",
+                                "text": "⛈️ T-Storm + Hail"
+                              },
+                              "99": {
+                                "color": "dark-red",
+                                "text": "⛈️ Severe Storm"
+                              }
+                            },
+                            "type": "value"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "wind_speed_10m"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Wind"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 10
+                            },
+                            {
+                              "color": "orange",
+                              "value": 15
+                            },
+                            {
+                              "color": "red",
+                              "value": 20
+                            },
+                            {
+                              "color": "dark-red",
+                              "value": 25
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "wind_gusts_10m"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Gusts"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 15
+                            },
+                            {
+                              "color": "orange",
+                              "value": 25
+                            },
+                            {
+                              "color": "red",
+                              "value": 35
+                            },
+                            {
+                              "color": "dark-red",
+                              "value": 45
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "wind_compass"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Wind Direction"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-103": {
+        "kind": "Panel",
+        "spec": {
+          "id": 103,
+          "title": "Marine",
+          "description": "Water temperature from NOAA station ${water_temp_station} and significant wave height (offshore, Open-Meteo Marine).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "columns": [
+                          {
+                            "selector": "v",
+                            "text": "water_temp",
+                            "type": "number"
+                          }
+                        ],
+                        "format": "table",
+                        "parser": "backend",
+                        "root_selector": "data",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${water_temp_station}&product=water_temperature&date=latest&units=english&time_zone=gmt&format=json&application=grafana_marine_dashboard",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "columns": [
+                          {
+                            "selector": "wave_height",
+                            "text": "wave_height",
+                            "type": "number"
+                          }
+                        ],
+                        "format": "table",
+                        "parser": "backend",
+                        "root_selector": "current",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://marine-api.open-meteo.com/v1/marine?latitude=${latitude}&longitude=${longitude}&current=wave_height&length_unit=imperial",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "text": {
+                  "titleSize": 12,
+                  "valueSize": 18
+                },
+                "textMode": "value_and_name",
+                "wideLayout": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "water_temp"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Water Temp"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "fahrenheit"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "dark-blue",
+                              "value": 0
+                            },
+                            {
+                              "color": "blue",
+                              "value": 45
+                            },
+                            {
+                              "color": "light-blue",
+                              "value": 55
+                            },
+                            {
+                              "color": "green",
+                              "value": 60
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 75
+                            },
+                            {
+                              "color": "orange",
+                              "value": 80
+                            },
+                            {
+                              "color": "red",
+                              "value": 85
+                            },
+                            {
+                              "color": "dark-red",
+                              "value": 95
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "wave_height"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Wave Height"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "lengthft"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 2
+                            },
+                            {
+                              "color": "orange",
+                              "value": 4
+                            },
+                            {
+                              "color": "red",
+                              "value": 6
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-104": {
+        "kind": "Panel",
+        "spec": {
+          "id": 104,
+          "title": "Barometric Pressure & Trend",
+          "description": "Current pressure and 6-hour trend. Magnitude of change matters more than absolute value.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ . as $r | $r.current as $c | ($c.time) as $now | ($r.hourly.time | map(. <= $now) | map(select(.)) | length - 1) as $i | {     temperature_2m: $c.temperature_2m,     apparent_temperature: $c.apparent_temperature,     uv_index: $c.uv_index,     weather_code: $c.weather_code,     wind_speed_10m: $c.wind_speed_10m,     wind_gusts_10m: $c.wind_gusts_10m,     wind_direction_10m: $c.wind_direction_10m,     pressure_msl: $r.hourly.pressure_msl[$i],     pressure_trend_6h: (       ($r.hourly.pressure_msl[$i] // 0) - ($r.hourly.pressure_msl[($i - 6)] // 0)     ),     wind_compass: ( $c.wind_direction_10m as $d       | if   $d == null     then \"\"         elif $d < 11.25 or $d >= 348.75 then \"N ↑\"         elif $d < 33.75   then \"NNE ↗\"         elif $d < 56.25   then \"NE ↗\"         elif $d < 78.75   then \"ENE →\"         elif $d < 101.25  then \"E →\"         elif $d < 123.75  then \"ESE →\"         elif $d < 146.25  then \"SE ↘\"         elif $d < 168.75  then \"SSE ↓\"         elif $d < 191.25  then \"S ↓\"         elif $d < 213.75  then \"SSW ↓\"         elif $d < 236.25  then \"SW ↙\"         elif $d < 258.75  then \"WSW ←\"         elif $d < 281.25  then \"W ←\"         elif $d < 303.75  then \"WNW ↖\"         elif $d < 326.25  then \"NW ↖\"         else \"NNW ↑\" end     )   } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,uv_index,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=pressure_msl&past_days=1&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "filterFieldsByName",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "include": {
+                        "names": [
+                          "pressure_msl",
+                          "pressure_trend_6h"
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "horizontal",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "text": {
+                  "titleSize": 11,
+                  "valueSize": 16
+                },
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "pressure_msl"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Pressure"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "pressurehpa"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "red",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 1005
+                            },
+                            {
+                              "color": "green",
+                              "value": 1013
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "pressure_trend_6h"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "6h Trend"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "pressurehpa"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "red",
+                              "value": 0
+                            },
+                            {
+                              "color": "orange",
+                              "value": -3
+                            },
+                            {
+                              "color": "yellow",
+                              "value": -1.5
+                            },
+                            {
+                              "color": "green",
+                              "value": -0.5
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-201": {
+        "kind": "Panel",
+        "spec": {
+          "id": 201,
+          "title": "Temp & UV",
+          "description": "Tomorrow's forecast high/low and peak UV.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ .daily | { high_temp: .temperature_2m_max[1], low_temp: .temperature_2m_min[1], max_wind: .wind_speed_10m_max[1], max_gusts: .wind_gusts_10m_max[1], precip: .precipitation_sum[1], rain_chance: .precipitation_probability_max[1], weather_code: .weather_code[1], uv_max: (.uv_index_max[1] | round), wind_dir_compass: ( .wind_direction_10m_dominant[1] as $d | if $d < 11.25 or $d >= 348.75 then \"N ↑\" elif $d < 33.75 then \"NNE ↗\" elif $d < 56.25 then \"NE ↗\" elif $d < 78.75 then \"ENE →\" elif $d < 101.25 then \"E →\" elif $d < 123.75 then \"ESE →\" elif $d < 146.25 then \"SE ↘\" elif $d < 168.75 then \"SSE ↓\" elif $d < 191.25 then \"S ↓\" elif $d < 213.75 then \"SSW ↓\" elif $d < 236.25 then \"SW ↙\" elif $d < 258.75 then \"WSW ←\" elif $d < 281.25 then \"W ←\" elif $d < 303.75 then \"WNW ↖\" elif $d < 326.25 then \"NW ↖\" else \"NNW ↑\" end ) } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max,weather_code,uv_index_max,wind_direction_10m_dominant&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=mm&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "filterFieldsByName",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "include": {
+                        "names": [
+                          "high_temp",
+                          "low_temp",
+                          "uv_max"
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "text": {
+                  "titleSize": 12,
+                  "valueSize": 22
+                },
+                "textMode": "value_and_name",
+                "wideLayout": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "high_temp"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "High"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "fahrenheit"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "low_temp"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Low"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "fahrenheit"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "uv_max"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "UV Max"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 3
+                            },
+                            {
+                              "color": "orange",
+                              "value": 6
+                            },
+                            {
+                              "color": "red",
+                              "value": 8
+                            },
+                            {
+                              "color": "dark-red",
+                              "value": 11
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-202": {
+        "kind": "Panel",
+        "spec": {
+          "id": 202,
+          "title": "Conditions & Wind",
+          "description": "Tomorrow's dominant conditions, wind direction, max wind and gusts.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ .daily | { high_temp: .temperature_2m_max[1], low_temp: .temperature_2m_min[1], max_wind: .wind_speed_10m_max[1], max_gusts: .wind_gusts_10m_max[1], precip: .precipitation_sum[1], rain_chance: .precipitation_probability_max[1], weather_code: .weather_code[1], uv_max: (.uv_index_max[1] | round), wind_dir_compass: ( .wind_direction_10m_dominant[1] as $d | if $d < 11.25 or $d >= 348.75 then \"N ↑\" elif $d < 33.75 then \"NNE ↗\" elif $d < 56.25 then \"NE ↗\" elif $d < 78.75 then \"ENE →\" elif $d < 101.25 then \"E →\" elif $d < 123.75 then \"ESE →\" elif $d < 146.25 then \"SE ↘\" elif $d < 168.75 then \"SSE ↓\" elif $d < 191.25 then \"S ↓\" elif $d < 213.75 then \"SSW ↓\" elif $d < 236.25 then \"SW ↙\" elif $d < 258.75 then \"WSW ←\" elif $d < 281.25 then \"W ←\" elif $d < 303.75 then \"WNW ↖\" elif $d < 326.25 then \"NW ↖\" else \"NNW ↑\" end ), max_gust_disp: (((.wind_gusts_10m_max[1])|tostring) + \" mph \" + ( .wind_direction_10m_dominant[1] as $d | if $d == null then \"\" elif $d < 11.25 or $d >= 348.75 then \"N\" elif $d < 33.75 then \"NNE\" elif $d < 56.25 then \"NE\" elif $d < 78.75 then \"ENE\" elif $d < 101.25 then \"E\" elif $d < 123.75 then \"ESE\" elif $d < 146.25 then \"SE\" elif $d < 168.75 then \"SSE\" elif $d < 191.25 then \"S\" elif $d < 213.75 then \"SSW\" elif $d < 236.25 then \"SW\" elif $d < 258.75 then \"WSW\" elif $d < 281.25 then \"W\" elif $d < 303.75 then \"WNW\" elif $d < 326.25 then \"NW\" else \"NNW\" end )), max_wind_disp: (((.wind_speed_10m_max[1])|tostring) + \" mph \" + ( .wind_direction_10m_dominant[1] as $d | if $d == null then \"\" elif $d < 11.25 or $d >= 348.75 then \"N\" elif $d < 33.75 then \"NNE\" elif $d < 56.25 then \"NE\" elif $d < 78.75 then \"ENE\" elif $d < 101.25 then \"E\" elif $d < 123.75 then \"ESE\" elif $d < 146.25 then \"SE\" elif $d < 168.75 then \"SSE\" elif $d < 191.25 then \"S\" elif $d < 213.75 then \"SSW\" elif $d < 236.25 then \"SW\" elif $d < 258.75 then \"WSW\" elif $d < 281.25 then \"W\" elif $d < 303.75 then \"WNW\" elif $d < 326.25 then \"NW\" else \"NNW\" end )) } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max,weather_code,uv_index_max,wind_direction_10m_dominant&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=mm&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "filterFieldsByName",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "include": {
+                        "names": [
+                          "weather_code",
+                          "max_wind",
+                          "max_gusts",
+                          "wind_dir_compass"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "excludeByName": {},
+                      "indexByName": {
+                        "weather_code": 0,
+                        "max_wind": 1,
+                        "max_gusts": 2,
+                        "wind_dir_compass": 3
+                      },
+                      "renameByName": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "/.*/",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "text": {
+                  "titleSize": 12,
+                  "valueSize": 22
+                },
+                "textMode": "value_and_name",
+                "wideLayout": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "weather_code"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Conditions"
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "0": {
+                                "color": "green",
+                                "text": "☀️ Clear"
+                              },
+                              "1": {
+                                "color": "green",
+                                "text": "🌤️ Mainly Clear"
+                              },
+                              "2": {
+                                "color": "yellow",
+                                "text": "⛅ Partly Cloudy"
+                              },
+                              "3": {
+                                "color": "semi-dark-purple",
+                                "text": "☁️ Overcast"
+                              },
+                              "45": {
+                                "color": "text",
+                                "text": "🌫️ Fog"
+                              },
+                              "48": {
+                                "color": "blue",
+                                "text": "🌫️ Icy Fog"
+                              },
+                              "51": {
+                                "color": "blue",
+                                "text": "🌦️ Light Drizzle"
+                              },
+                              "53": {
+                                "color": "blue",
+                                "text": "🌦️ Drizzle"
+                              },
+                              "55": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Drizzle"
+                              },
+                              "61": {
+                                "color": "blue",
+                                "text": "🌦️ Light Rain"
+                              },
+                              "63": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Rain"
+                              },
+                              "65": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Rain"
+                              },
+                              "71": {
+                                "color": "light-blue",
+                                "text": "🌨️ Light Snow"
+                              },
+                              "73": {
+                                "color": "light-blue",
+                                "text": "🌨️ Snow"
+                              },
+                              "75": {
+                                "color": "blue",
+                                "text": "❄️ Heavy Snow"
+                              },
+                              "80": {
+                                "color": "blue",
+                                "text": "🌦️ Showers"
+                              },
+                              "81": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Showers"
+                              },
+                              "82": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Violent Showers"
+                              },
+                              "95": {
+                                "color": "red",
+                                "text": "⛈️ Thunderstorm"
+                              },
+                              "96": {
+                                "color": "dark-red",
+                                "text": "⛈️ T-Storm + Hail"
+                              },
+                              "99": {
+                                "color": "dark-red",
+                                "text": "⛈️ Severe Storm"
+                              }
+                            },
+                            "type": "value"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "max_wind"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Wind"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 10
+                            },
+                            {
+                              "color": "orange",
+                              "value": 15
+                            },
+                            {
+                              "color": "red",
+                              "value": 20
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "max_gusts"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Gusts"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 15
+                            },
+                            {
+                              "color": "orange",
+                              "value": 25
+                            },
+                            {
+                              "color": "red",
+                              "value": 35
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "wind_dir_compass"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Wind Direction"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-203": {
+        "kind": "Panel",
+        "spec": {
+          "id": 203,
+          "title": "Rain & Precip",
+          "description": "Tomorrow's rain chance and total precipitation.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ .daily | { high_temp: .temperature_2m_max[1], low_temp: .temperature_2m_min[1], max_wind: .wind_speed_10m_max[1], max_gusts: .wind_gusts_10m_max[1], precip: .precipitation_sum[1], rain_chance: .precipitation_probability_max[1], weather_code: .weather_code[1], uv_max: (.uv_index_max[1] | round), wind_dir_compass: ( .wind_direction_10m_dominant[1] as $d | if $d < 11.25 or $d >= 348.75 then \"N ↑\" elif $d < 33.75 then \"NNE ↗\" elif $d < 56.25 then \"NE ↗\" elif $d < 78.75 then \"ENE →\" elif $d < 101.25 then \"E →\" elif $d < 123.75 then \"ESE →\" elif $d < 146.25 then \"SE ↘\" elif $d < 168.75 then \"SSE ↓\" elif $d < 191.25 then \"S ↓\" elif $d < 213.75 then \"SSW ↓\" elif $d < 236.25 then \"SW ↙\" elif $d < 258.75 then \"WSW ←\" elif $d < 281.25 then \"W ←\" elif $d < 303.75 then \"WNW ↖\" elif $d < 326.25 then \"NW ↖\" else \"NNW ↑\" end ) } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max,weather_code,uv_index_max,wind_direction_10m_dominant&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=mm&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "filterFieldsByName",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "include": {
+                        "names": [
+                          "rain_chance",
+                          "precip"
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "text": {
+                  "titleSize": 12,
+                  "valueSize": 22
+                },
+                "textMode": "value_and_name",
+                "wideLayout": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "rain_chance"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Rain Chance"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "percent"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 20
+                            },
+                            {
+                              "color": "orange",
+                              "value": 50
+                            },
+                            {
+                              "color": "red",
+                              "value": 75
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "precip"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Precip"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "lengthmm"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-204": {
+        "kind": "Panel",
+        "spec": {
+          "id": 204,
+          "title": "Next 12 Hours",
+          "description": "Hourly conditions for the next 12 hours, sourced from the consolidated hourly forecast.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .weather_code, .apparent_temperature, .precipitation_probability, .wind_speed_10m, .wind_gusts_10m, .wind_direction_10m, .uv_index] | transpose | .[] | {   \"Time\": .[0],   \"Conditions\": .[1],   \"Feels Like\": .[2],   \"Rain %\": .[3],   \"Wind\": .[4],   \"Gusts\": .[5],   \"Wind Dir\": ( .[6] as $d     | if   $d == null     then \"\"       elif $d < 11.25 or $d >= 348.75 then \"N\"       elif $d < 33.75   then \"NNE\"       elif $d < 56.25   then \"NE\"       elif $d < 78.75   then \"ENE\"       elif $d < 101.25  then \"E\"       elif $d < 123.75  then \"ESE\"       elif $d < 146.25  then \"SE\"       elif $d < 168.75  then \"SSE\"       elif $d < 191.25  then \"S\"       elif $d < 213.75  then \"SSW\"       elif $d < 236.25  then \"SW\"       elif $d < 258.75  then \"WSW\"       elif $d < 281.25  then \"W\"       elif $d < 303.75  then \"WNW\"       elif $d < 326.25  then \"NW\"       else \"NNW\" end ),   \"UV\": (.[7] | round) }",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=weather_code,apparent_temperature,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index&forecast_hours=12&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "excludeByName": {},
+                      "indexByName": {
+                        "Conditions": 1,
+                        "Feels Like": 2,
+                        "Gusts": 5,
+                        "Rain %": 3,
+                        "Time": 0,
+                        "UV": 7,
+                        "Wind": 4,
+                        "Wind Dir": 6
+                      },
+                      "renameByName": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "enablePagination": false,
+                "showHeader": true,
+                "sortBy": []
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "align": "center",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "filterable": false,
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Time"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.align",
+                        "value": "left"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "time:M/D h a"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Conditions"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "0": {
+                                "color": "green",
+                                "text": "☀️ Clear"
+                              },
+                              "1": {
+                                "color": "green",
+                                "text": "🌤️ Mainly Clear"
+                              },
+                              "2": {
+                                "color": "yellow",
+                                "text": "⛅ Partly Cloudy"
+                              },
+                              "3": {
+                                "color": "semi-dark-purple",
+                                "text": "☁️ Overcast"
+                              },
+                              "45": {
+                                "color": "semi-dark-purple",
+                                "text": "🌫️ Fog"
+                              },
+                              "48": {
+                                "color": "blue",
+                                "text": "🌫️ Icy Fog"
+                              },
+                              "51": {
+                                "color": "blue",
+                                "text": "🌦️ Light Drizzle"
+                              },
+                              "53": {
+                                "color": "blue",
+                                "text": "🌦️ Drizzle"
+                              },
+                              "55": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Drizzle"
+                              },
+                              "61": {
+                                "color": "blue",
+                                "text": "🌦️ Light Rain"
+                              },
+                              "63": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Rain"
+                              },
+                              "65": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Rain"
+                              },
+                              "71": {
+                                "color": "light-blue",
+                                "text": "🌨️ Light Snow"
+                              },
+                              "73": {
+                                "color": "light-blue",
+                                "text": "🌨️ Snow"
+                              },
+                              "75": {
+                                "color": "blue",
+                                "text": "❄️ Heavy Snow"
+                              },
+                              "80": {
+                                "color": "blue",
+                                "text": "🌦️ Showers"
+                              },
+                              "81": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Heavy Showers"
+                              },
+                              "82": {
+                                "color": "dark-blue",
+                                "text": "🌧️ Violent Showers"
+                              },
+                              "95": {
+                                "color": "red",
+                                "text": "⛈️ Thunderstorm"
+                              },
+                              "96": {
+                                "color": "dark-red",
+                                "text": "⛈️ T-Storm + Hail"
+                              },
+                              "99": {
+                                "color": "dark-red",
+                                "text": "⛈️ Severe Storm"
+                              }
+                            },
+                            "type": "value"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Feels Like"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "fahrenheit"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "blue",
+                              "value": 0
+                            },
+                            {
+                              "color": "green",
+                              "value": 60
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 80
+                            },
+                            {
+                              "color": "orange",
+                              "value": 90
+                            },
+                            {
+                              "color": "red",
+                              "value": 100
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Rain %"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percent"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 25
+                            },
+                            {
+                              "color": "orange",
+                              "value": 50
+                            },
+                            {
+                              "color": "red",
+                              "value": 75
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Wind"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 10
+                            },
+                            {
+                              "color": "orange",
+                              "value": 15
+                            },
+                            {
+                              "color": "red",
+                              "value": 20
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Gusts"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 15
+                            },
+                            {
+                              "color": "orange",
+                              "value": 25
+                            },
+                            {
+                              "color": "red",
+                              "value": 35
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Wind Dir"
+                    },
+                    "properties": []
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "UV"
+                    },
+                    "properties": [
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 3
+                            },
+                            {
+                              "color": "orange",
+                              "value": 6
+                            },
+                            {
+                              "color": "red",
+                              "value": 8
+                            },
+                            {
+                              "color": "dark-red",
+                              "value": 11
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-301": {
+        "kind": "Panel",
+        "spec": {
+          "id": 301,
+          "title": "Tide Predictions — Station ${tide_station}",
+          "description": "High and low tide predictions for the dashboard time range. Source: NOAA CO-OPS station ${tide_station}.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "columns": [
+                          {
+                            "selector": "t",
+                            "text": "Time",
+                            "type": "string"
+                          },
+                          {
+                            "selector": "v",
+                            "text": "Height",
+                            "type": "number"
+                          },
+                          {
+                            "selector": "type",
+                            "text": "Type",
+                            "type": "string"
+                          }
+                        ],
+                        "format": "table",
+                        "parser": "backend",
+                        "range": true,
+                        "root_selector": "predictions",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${tide_station}&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=hilo&units=english&begin_date=${__from:date:YYYYMMDD}&end_date=${__to:date:YYYYMMDD}&format=json&application=grafana_marine_dashboard",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Height"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "lengthft"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Type"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "H": {
+                                "color": "blue",
+                                "text": "🔼 High"
+                              },
+                              "L": {
+                                "color": "green",
+                                "text": "🔽 Low"
+                              }
+                            },
+                            "type": "value"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-302": {
+        "kind": "Panel",
+        "spec": {
+          "id": 302,
+          "title": "Tide Curve — Station ${tide_station}",
+          "description": "Tide curve. Hourly resolution (interval=h) — 24 points/day, plenty smooth, ~10× smaller payload than rev3's interval=6.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "columns": [
+                          {
+                            "selector": "t",
+                            "text": "Time",
+                            "type": "timestamp"
+                          },
+                          {
+                            "selector": "v",
+                            "text": "Tide Height",
+                            "type": "number"
+                          }
+                        ],
+                        "format": "timeseries",
+                        "parser": "backend",
+                        "range": true,
+                        "root_selector": "predictions",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${tide_station}&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=h&units=english&begin_date=${__from:date:YYYYMMDD}&end_date=${__to:date:YYYYMMDD}&format=json&application=grafana_marine_dashboard",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "lengthft",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 20,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-401": {
+        "kind": "Panel",
+        "spec": {
+          "id": 401,
+          "title": "Barometric Pressure",
+          "description": "Surface pressure forecast. Trend matters more than absolute value.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "timeseries",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .pressure_msl] | transpose | .[] | {\"Time\": .[0], \"pressure_msl\": .[1]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=weather_code,temperature_2m,apparent_temperature,precipitation_probability,precipitation,pressure_msl,uv_index,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,visibility&past_days=2&forecast_days=4&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "min",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "pressurehpa",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      },
+                      {
+                        "value": 1005,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 1013,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 15,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "line"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-402": {
+        "kind": "Panel",
+        "spec": {
+          "id": 402,
+          "title": "Wind Speed & Gusts",
+          "description": "Wind speed and gusts forecast.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "timeseries",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .wind_speed_10m, .wind_gusts_10m] | transpose | .[] | {\"Time\": .[0], \"wind_speed_10m\": .[1], \"wind_gusts_10m\": .[2]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=weather_code,temperature_2m,apparent_temperature,precipitation_probability,precipitation,pressure_msl,uv_index,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,visibility&past_days=2&forecast_days=4&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "min",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "velocitymph",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 10,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 15,
+                        "color": "orange"
+                      },
+                      {
+                        "value": 20,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 15,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "line"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-403": {
+        "kind": "Panel",
+        "spec": {
+          "id": 403,
+          "title": "UV Index",
+          "description": "UV Index forecast.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "timeseries",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .uv_index] | transpose | .[] | {\"Time\": .[0], \"uv_index\": .[1]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=weather_code,temperature_2m,apparent_temperature,precipitation_probability,precipitation,pressure_msl,uv_index,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,visibility&past_days=2&forecast_days=4&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "min",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "max": 12,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 3,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 6,
+                        "color": "orange"
+                      },
+                      {
+                        "value": 8,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 15,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "line"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-404": {
+        "kind": "Panel",
+        "spec": {
+          "id": 404,
+          "title": "Rain Chance",
+          "description": "Hourly probability of precipitation.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "timeseries",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .precipitation_probability] | transpose | .[] | {\"Time\": .[0], \"precipitation_probability\": .[1]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=weather_code,temperature_2m,apparent_temperature,precipitation_probability,precipitation,pressure_msl,uv_index,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,visibility&past_days=2&forecast_days=4&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 25,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 50,
+                        "color": "orange"
+                      },
+                      {
+                        "value": 75,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "bars",
+                    "fillOpacity": 75,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-405": {
+        "kind": "Panel",
+        "spec": {
+          "id": 405,
+          "title": "Offshore Swell — Height & Period",
+          "description": "Offshore swell height & period from Open-Meteo Marine. Period > 8 s = clean groundswell.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "timeseries",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .swell_wave_height, .swell_wave_period] | transpose | .[] | {\"Time\": .[0], \"swell_wave_height\": .[1], \"swell_wave_period\": .[2]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://marine-api.open-meteo.com/v1/marine?latitude=${latitude}&longitude=${longitude}&hourly=wave_height,swell_wave_height,swell_wave_period&past_days=2&forecast_days=4&length_unit=imperial&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "min",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "swell_wave_height"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Swell Height"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "lengthft"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "swell_wave_period"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Swell Period"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "s"
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-406": {
+        "kind": "Panel",
+        "spec": {
+          "id": 406,
+          "title": "Sunrise & Sunset",
+          "description": "Sunrise, sunset, and daylight duration. Best fishing: first 2 h after sunrise and last 2 h before sunset.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": ".daily | [.time, .sunrise, .sunset, .daylight_duration] | transpose | .[] | { \"Date\": ( .[0] | split(\"-\") | (.[1] | tonumber) as $mon | (.[2] | tonumber) as $day | [\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\",\"Aug\",\"Sep\",\"Oct\",\"Nov\",\"Dec\"][$mon - 1] + \" \" + ($day | tostring) ), \"Sunrise\": ( .[1] | split(\"T\")[1] | split(\":\") | (.[0] | tonumber) as $h | .[1] as $m | (if $h == 0 then \"12\" elif $h > 12 then ($h - 12 | tostring) else ($h | tostring) end) + \":\" + $m + \" \" + (if $h < 12 then \"AM\" else \"PM\" end) ), \"Sunset\": ( .[2] | split(\"T\")[1] | split(\":\") | (.[0] | tonumber) as $h | .[1] as $m | (if $h == 0 then \"12\" elif $h > 12 then ($h - 12 | tostring) else ($h | tostring) end) + \":\" + $m + \" \" + (if $h < 12 then \"AM\" else \"PM\" end) ), \"Daylight\": .[3] }",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=sunrise,sunset,daylight_duration&forecast_days=4&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "cellHeight": "md",
+                "showHeader": true,
+                "sortBy": []
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "align": "center",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Daylight"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "dthms"
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-background"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "blue",
+                              "value": 0
+                            },
+                            {
+                              "color": "yellow",
+                              "value": 43200
+                            },
+                            {
+                              "color": "green",
+                              "value": 46800
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-501": {
+        "kind": "Panel",
+        "spec": {
+          "id": 501,
+          "title": "Water Temp & Wave Height (48h)",
+          "description": "Water temperature (NOAA station ${water_temp_station}, last 72 h) and significant wave height (Open-Meteo Marine, past 2 days + today).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "columns": [
+                          {
+                            "selector": "t",
+                            "text": "Time",
+                            "type": "timestamp"
+                          },
+                          {
+                            "selector": "v",
+                            "text": "Water Temp",
+                            "type": "number"
+                          }
+                        ],
+                        "format": "timeseries",
+                        "parser": "backend",
+                        "root_selector": "data",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${water_temp_station}&product=water_temperature&date=recent&units=english&time_zone=gmt&format=json&application=grafana_marine_dashboard",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "timeseries",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .wave_height] | transpose | .[] | {\"Time\": .[0], \"wave_height\": .[1]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://marine-api.open-meteo.com/v1/marine?latitude=${latitude}&longitude=${longitude}&hourly=wave_height,swell_wave_height,swell_wave_period&past_days=2&forecast_days=4&length_unit=imperial&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {
+                "timeFrom": "2d"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "min",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "displayName": "${__field.name}",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 15,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Water Temp"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "fahrenheit"
+                      },
+                      {
+                        "id": "custom.axisLabel",
+                        "value": "Temp"
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "left"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Wave Height"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "lengthft"
+                      },
+                      {
+                        "id": "custom.axisLabel",
+                        "value": "Height"
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-502": {
+        "kind": "Panel",
+        "spec": {
+          "id": 502,
+          "title": "Wind & Pressure (48h)",
+          "description": "Wind, gusts, and pressure for the last 48 h plus next 24 h. All from one consolidated Open-Meteo call.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "timeseries",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .wind_speed_10m, .wind_gusts_10m, .pressure_msl] | transpose | .[] | {\"Time\": .[0], \"wind_speed_10m\": .[1], \"wind_gusts_10m\": .[2], \"pressure_msl\": .[3]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=weather_code,temperature_2m,apparent_temperature,precipitation_probability,precipitation,pressure_msl,uv_index,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,visibility&past_days=2&forecast_days=4&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "convertFieldType",
+                  "spec": {
+                    "disabled": false,
+                    "options": {
+                      "conversions": [
+                        {
+                          "dateFormat": "",
+                          "destinationType": "time",
+                          "targetField": "Time"
+                        }
+                      ],
+                      "fields": {}
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {
+                "timeFrom": "2d"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.0-25153870157",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "min",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "displayName": "${__field.name}",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 15,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "wind_speed_10m"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Wind"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      },
+                      {
+                        "id": "custom.axisLabel",
+                        "value": "Wind"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "wind_gusts_10m"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Gusts"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "velocitymph"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "pressure_msl"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Pressure"
+                      },
+                      {
+                        "id": "unit",
+                        "value": "pressurehpa"
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      },
+                      {
+                        "id": "custom.axisLabel",
+                        "value": "Pressure"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-601": {
+        "kind": "Panel",
+        "spec": {
+          "id": 601,
+          "title": "How to Read This Dashboard",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "text",
+            "version": "v0",
+            "spec": {
+              "options": {
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false,
+                  "showMiniMap": false
+                },
+                "content": "## How to Read This Dashboard\n\n### Water Temperature & Active Species\n\nWater temperature drives fish metabolism and feeding rate. The ranges below are **active feeding** windows compiled from state DNR / USFWS / university extension fisheries data — not absolute survival ranges. Spawning temps differ; many species feed poorly while spawning.\n\n#### Saltwater (Mid-Atlantic / Atlantic coast)\n| °F | Active species |\n|---|---|\n| < 45 | Tautog, Winter Flounder; Striped Bass deep & sluggish |\n| 45–55 | Striped Bass (peak), Tautog, Black Sea Bass, Winter Flounder |\n| 55–65 | Striped Bass, Summer Flounder/Fluke arriving, Weakfish, Sea Bass, Croaker starting |\n| 65–75 | Flounder/Fluke, Bluefish, Striper, Weakfish, Croaker, Spot, Red Drum, Spanish Mackerel starting |\n| 75–80 | Flounder, Bluefish, Spanish Mackerel, King Mackerel, Croaker, Spot, Mahi (near/offshore) |\n| 80–85 | Bluefish, Spanish Mackerel, Mahi, Tuna offshore — inshore bite slows |\n| 85+ | Mahi, Tuna, Marlin offshore; inshore fish go deep or to inlet mouths |\n\n#### Freshwater (sources: WI DNR, MN DNR, USFWS, university extensions)\n| Species | Active feeding | Spawn | Notes |\n|---|---|---|---|\n| Largemouth Bass | 60–80 °F (peak 68–75) | 60–72 | Lethargic < 50 °F |\n| Smallmouth Bass | 55–75 °F (peak 60–70) | 60–65 | Tolerates colder than LMB |\n| Walleye | 50–70 °F | 42–50 | Spawn shortly after ice-out; low-light specialist |\n| Northern Pike | 50–65 °F | 38–48 | Spawn at ice-out; slow > 75 °F |\n| Muskellunge | 60–77 °F | 50–60 | Spawn 2–3 wks after pike |\n| Yellow Perch | 60–75 °F | 44–52 | School heavily; pre-spawn = great bite |\n| Bluegill / Sunfish | 65–80 °F | 67–80 | Bedding when shallow temps hit ~70 |\n| Crappie (B & W) | 50–75 °F (peak 65–72) | 58–68 | Pre-spawn shallow at 55–60 |\n| Channel Catfish | 70–85 °F | 70–85 | Slow < 50 °F; peak feeding mid-summer night |\n| Flathead Catfish | 70–85 °F | 66–75 | Live bait; nocturnal in summer |\n| Rainbow Trout | 50–65 °F (peak 58–63) | 50–55 (spring) | Stress > 70 °F |\n| Brown Trout | 55–68 °F | 47–52 (fall) | Most heat-tolerant trout |\n| Brook Trout | 50–60 °F (peak 52–58) | 45–52 (fall) | Stress > 65 °F; needs cold, clean water |\n| Lake Trout | 45–55 °F | 45–53 (fall) | Deep in summer (below thermocline) |\n| Chain Pickerel | 50–75 °F | 45–52 | Spring spawner like pike |\n| Striped Bass (landlocked) | 55–70 °F | 60–70 | Suspends near thermocline in summer |\n\n> Trout streams: water > 70 °F is **stressful**, > 75 °F can be **lethal**. Catch-and-release ethics: don't fish trout when water is over 68 °F.\n\n### Wind\n| Color | Conditions |\n|---|---|\n| 🟢 Green | < 10 mph (8.7 kts) — calm, sight-fishing friendly |\n| 🟡 Yellow | 10–15 mph (8.7–13 kts) — comfortable, breaks up surface glare |\n| 🟠 Orange | 15–20 mph (13–17 kts) — choppy, work the lee shore |\n| 🔴 Red | 20–25 mph (17–22 kts) — rough |\n| ⛔ Dark Red | 25+ mph (22+ kts) — small-craft advisory territory |\n\n> Gusts matter more than sustained speed. If sustained = yellow but gusts = orange, treat as orange.\n> A breeze blowing **into a shoreline** stacks bait there; pick the windward bank.\n\n### Barometric Pressure\n\nAnglers commonly say \"rising = good, falling = bad\" — peer-reviewed research (Bemidji State 2014; Peterson 1972; Jeffrey & Edds 1999) shows the relationship is **species-specific and weaker than folklore claims**. Fish detect pressure via swim bladder; documented effect is on *depth distribution*, not consistently on feeding intensity. The widely observed \"pre-front feeding frenzy\" is more likely driven by light, wind, and temperature changes than pressure itself.\n\nUseful rules of thumb:\n- **Steady high (> 1015 hPa) for 24+ h** — fish settle into normal patterns; usually a good bite.\n- **Rapidly falling pressure** (≥ 3 hPa drop in 6 h) ahead of a front — often a brief frenzy followed by a shutdown during the storm.\n- **Rising after a low** — fish that hunkered down resume feeding; often the best 24-hour window of the week.\n\nThe **6h Trend** stat captures rate of change. Magnitude (e.g. −3 hPa in 6 h) matters more than sign.\n\n### Cloud Cover\n\nDiffused light helps **sight-feeding predators** (bass, pike, musky, walleye, redfish, snook) — prey is harder to see, predators ambush more aggressively. Topwater bites generally improve under broken clouds. Heavy overcast all day usually beats bluebird sky for warm-water species. Trout in clear streams are the exception: they often feed *better* in bright low-water conditions when terrestrials are active.\n\n### Wave Height (offshore / large lakes)\n| Color | Height | Conditions |\n|---|---|---|\n| 🟢 Green | < 1.5 ft | Calm |\n| 🟡 Yellow | 1.5–3 ft | Choppy — watch on ocean / Great Lakes |\n| 🟠 Orange | 3–5 ft | Rough — back bay / protected coves only |\n| 🔴 Red | 5+ ft | Stay home |\n\nFor inshore / small-lake fishing this metric is mostly noise; treat it as offshore advisory only.\n\n### Tides (saltwater)\n- **High** = 🔼 blue · **Low** = 🔽 green\n- **Moving water** triggers feeding. The 1–2 hours either side of a tide change (and the strong middle of an ebb or flood) are typically the prime windows.\n- **Slack tide** (no movement) is usually the slowest period inshore.\n- Wind blowing **with** the current = clean, longer drifts. Wind blowing **against** current = stacked-up chop, harder fishing but often concentrated bait.\n\n### Sunrise / Sunset & Daily Activity\n\nFish are **crepuscular** (twilight-active) — well documented across most game species. The first 60–90 minutes after sunrise and the last 60–90 minutes before sunset are typically the highest-activity windows. This is driven by **light level changes**, not solunar moon-phase calculations. Solunar tables themselves have weak peer-reviewed support; the moonlight/lunar phase effect on adult fish feeding is small at best, though it does correlate with larval growth in some studies.\n\nWhat actually drives the dawn/dusk peak:\n1. Low-angle light gives ambush predators the visual edge.\n2. Baitfish move into the shallows as light fades.\n3. Surface temperatures drop, oxygenating shallow zones.\n4. UV stress on fish drops below painful thresholds.\n\n### Summer Thermocline (deep lakes)\n\nIn lakes deeper than ~30 ft, summer stratification creates three layers:\n- **Epilimnion** (warm surface, oxygen-rich)\n- **Thermocline** (rapid temp drop, ~3 °F per ft)\n- **Hypolimnion** (cold bottom, often **oxygen-depleted** — fishless in eutrophic lakes)\n\nCold-water species (lake trout, salmon) get squeezed between water that's too warm above and water that's too low in oxygen below. Locate fish on the **upper edge of the thermocline**, not at the bottom. A sonar with a temp sensor or a clip-on temperature probe is the single best summer tool for deep lakes.\n\n---\n\n## Customizing the Dashboard\n\nUse the variables at the top of the dashboard:\n\n- **Location Name / Latitude / Longitude** — your fishing spot.\n- **NOAA Tide Station** / **Water Temp Station** — find IDs at https://tidesandcurrents.noaa.gov/. For inland lakes, NOAA stations don't apply; the tide and water-temp panels will say \"No data\" — that's expected.\n\nUnits are imperial throughout (°F, mph, ft, in). To switch to metric, edit the source-panel URL parameters in the hidden Data Sources row. Wind: 1 mph ≈ 0.87 knots (e.g. 20 mph ≈ 17 kts).\n\n---\n\n## API Footprint\n\nThis dashboard makes ~11 unique HTTP requests per refresh, deduped by URL via Infinity's URL cache:\n\n- **Open-Meteo Forecast** — current + hourly + daily, past 2 + forecast 4 days (consolidated in one URL family).\n- **Open-Meteo Marine** — current + hourly waves and swell.\n- **NOAA CO-OPS** — water temperature (latest + recent), tide hilo, tide hourly curve.\n\nSet Infinity's data source \"Default cache duration\" to 600 s in production to avoid hammering the upstreams; a single dashboard load = single round of upstream fetches for the whole hour.\n\n---\n\n## Sources for Fishing Biology\n\n- Wisconsin DNR fish species pages\n- US Fish & Wildlife Service species profiles\n- Michigan State University Extension — Inland Lakes Partnership\n- Bemidji State University (2014) — *The Effect of Barometric Pressure on Feeding Activity of Yellow Perch*\n- Peterson 1972; Jeffrey & Edds 1999 — pressure / fish behavior literature\n- South Carolina DNR, Virginia DWR — Striped Bass profiles\n- In-Fisherman editorial archive (industry-standard reference for spawn data)\n",
+                "mode": "markdown"
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-900": {
+        "kind": "Panel",
+        "spec": {
+          "id": 900,
+          "title": "Hidden — Open-Meteo Hourly (drives forecast & 48h panels)",
+          "description": "HIDDEN — drives every hourly Open-Meteo panel. One HTTP call returns past 2 + forecast 4 days of all hourly weather variables.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .weather_code, .temperature_2m, .apparent_temperature, .precipitation_probability, .precipitation, .pressure_msl, .uv_index, .wind_speed_10m, .wind_gusts_10m, .wind_direction_10m, .cloud_cover, .visibility] | transpose | .[] | {\"Time\": .[0], \"weather_code\": .[1], \"temperature_2m\": .[2], \"apparent_temperature\": .[3], \"precipitation_probability\": .[4], \"precipitation\": .[5], \"pressure_msl\": .[6], \"uv_index\": .[7], \"wind_speed_10m\": .[8], \"wind_gusts_10m\": .[9], \"wind_direction_10m\": .[10], \"cloud_cover\": .[11], \"visibility\": .[12]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=weather_code,temperature_2m,apparent_temperature,precipitation_probability,precipitation,pressure_msl,uv_index,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,visibility&past_days=2&forecast_days=4&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=mm&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "v0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": []
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-901": {
+        "kind": "Panel",
+        "spec": {
+          "id": 901,
+          "title": "Hidden — Current + Pressure Trend",
+          "description": "HIDDEN — current snapshot + 6h pressure delta computed via jq from the forecast hourly array.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ . as $r | $r.current as $c | ($c.time) as $now | ($r.hourly.time | map(. <= $now) | map(select(.)) | length - 1) as $i | {     temperature_2m: $c.temperature_2m,     apparent_temperature: $c.apparent_temperature,     uv_index: $c.uv_index,     weather_code: $c.weather_code,     wind_speed_10m: $c.wind_speed_10m,     wind_gusts_10m: $c.wind_gusts_10m,     wind_direction_10m: $c.wind_direction_10m,     pressure_msl: $r.hourly.pressure_msl[$i],     pressure_trend_6h: (       ($r.hourly.pressure_msl[$i] // 0) - ($r.hourly.pressure_msl[($i - 6)] // 0)     ),     wind_compass: ( $c.wind_direction_10m as $d       | if   $d == null     then \"\"         elif $d < 11.25 or $d >= 348.75 then \"N ↑\"         elif $d < 33.75   then \"NNE ↗\"         elif $d < 56.25   then \"NE ↗\"         elif $d < 78.75   then \"ENE →\"         elif $d < 101.25  then \"E →\"         elif $d < 123.75  then \"ESE →\"         elif $d < 146.25  then \"SE ↘\"         elif $d < 168.75  then \"SSE ↓\"         elif $d < 191.25  then \"S ↓\"         elif $d < 213.75  then \"SSW ↓\"         elif $d < 236.25  then \"SW ↙\"         elif $d < 258.75  then \"WSW ←\"         elif $d < 281.25  then \"W ←\"         elif $d < 303.75  then \"WNW ↖\"         elif $d < 326.25  then \"NW ↖\"         else \"NNW ↑\" end     )   } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,uv_index,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=pressure_msl&past_days=1&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "v0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": []
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-902": {
+        "kind": "Panel",
+        "spec": {
+          "id": 902,
+          "title": "Hidden — Open-Meteo Marine Hourly",
+          "description": "HIDDEN — Marine (waves + swell). One call returns current + hourly past 2 + forecast 4 days.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": ".hourly | [.time, .wave_height, .swell_wave_height, .swell_wave_period] | transpose | .[] | {\"Time\": .[0], \"wave_height\": .[1], \"swell_wave_height\": .[2], \"swell_wave_period\": .[3]}",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://marine-api.open-meteo.com/v1/marine?latitude=${latitude}&longitude=${longitude}&hourly=wave_height,swell_wave_height,swell_wave_period&past_days=2&forecast_days=4&length_unit=imperial&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "v0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": []
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-903": {
+        "kind": "Panel",
+        "spec": {
+          "id": 903,
+          "title": "Hidden — Tomorrow Forecast",
+          "description": "HIDDEN — Tomorrow's daily summary plus pressure_trend_6h derived row 0.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": "[ .daily | { high_temp: .temperature_2m_max[1], low_temp: .temperature_2m_min[1], max_wind: .wind_speed_10m_max[1], max_gusts: .wind_gusts_10m_max[1], precip: .precipitation_sum[1], rain_chance: .precipitation_probability_max[1], weather_code: .weather_code[1], uv_max: (.uv_index_max[1] | round), wind_dir_compass: ( .wind_direction_10m_dominant[1] as $d | if $d < 11.25 or $d >= 348.75 then \"N ↑\" elif $d < 33.75 then \"NNE ↗\" elif $d < 56.25 then \"NE ↗\" elif $d < 78.75 then \"ENE →\" elif $d < 101.25 then \"E →\" elif $d < 123.75 then \"ESE →\" elif $d < 146.25 then \"SE ↘\" elif $d < 168.75 then \"SSE ↓\" elif $d < 191.25 then \"S ↓\" elif $d < 213.75 then \"SSW ↓\" elif $d < 236.25 then \"SW ↙\" elif $d < 258.75 then \"WSW ←\" elif $d < 281.25 then \"W ←\" elif $d < 303.75 then \"WNW ↖\" elif $d < 326.25 then \"NW ↖\" else \"NNW ↑\" end ) } ]",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum,precipitation_probability_max,weather_code,uv_index_max,wind_direction_10m_dominant&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=mm&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "v0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": []
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-904": {
+        "kind": "Panel",
+        "spec": {
+          "id": 904,
+          "title": "Hidden — Sunrise/Sunset",
+          "description": "HIDDEN — Sunrise/sunset table (4 days). Uses jq to format clock times in 12-hour local format.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "yesoreyeram-infinity-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "format": "table",
+                        "parser": "jq-backend",
+                        "root_selector": ".daily | [.time, .sunrise, .sunset, .daylight_duration] | transpose | .[] | { \"Date\": ( .[0] | split(\"-\") | (.[1] | tonumber) as $mon | (.[2] | tonumber) as $day | [\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\",\"Jul\",\"Aug\",\"Sep\",\"Oct\",\"Nov\",\"Dec\"][$mon - 1] + \" \" + ($day | tostring) ), \"Sunrise\": ( .[1] | split(\"T\")[1] | split(\":\") | (.[0] | tonumber) as $h | .[1] as $m | (if $h == 0 then \"12\" elif $h > 12 then ($h - 12 | tostring) else ($h | tostring) end) + \":\" + $m + \" \" + (if $h < 12 then \"AM\" else \"PM\" end) ), \"Sunset\": ( .[2] | split(\"T\")[1] | split(\":\") | (.[0] | tonumber) as $h | .[1] as $m | (if $h == 0 then \"12\" elif $h > 12 then ($h - 12 | tostring) else ($h | tostring) end) + \":\" + $m + \" \" + (if $h < 12 then \"AM\" else \"PM\" end) ), \"Daylight\": .[3] }",
+                        "source": "url",
+                        "type": "json",
+                        "url": "https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=sunrise,sunset,daylight_duration&forecast_days=4&timezone=America/New_York",
+                        "url_options": {
+                          "method": "GET"
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "v0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": []
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "RowsLayout",
+      "spec": {
+        "rows": [
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Right Now — ${location_name}",
+              "collapse": false,
+              "hideHeader": false,
+              "fillScreen": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 8,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-101"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 8,
+                        "y": 0,
+                        "width": 10,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-102"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 18,
+                        "y": 0,
+                        "width": 6,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-103"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 6,
+                        "width": 24,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-104"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Tomorrow",
+              "collapse": false,
+              "hideHeader": false,
+              "fillScreen": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 8,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-201"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 8,
+                        "y": 0,
+                        "width": 10,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-202"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 18,
+                        "y": 0,
+                        "width": 6,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-203"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 6,
+                        "width": 24,
+                        "height": 12,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-204"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Tides",
+              "collapse": false,
+              "hideHeader": false,
+              "fillScreen": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-301"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-302"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "4-Day Forecast Detail",
+              "collapse": false,
+              "hideHeader": false,
+              "fillScreen": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-401"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-402"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 8,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-403"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 8,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-404"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 16,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-405"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 16,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-406"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Last 48 Hours",
+              "collapse": false,
+              "hideHeader": false,
+              "fillScreen": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-501"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-502"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "How to Read This Dashboard",
+              "collapse": true,
+              "hideHeader": false,
+              "fillScreen": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 16,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-601"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Hidden — Data Source Panels",
+              "collapse": true,
+              "hideHeader": false,
+              "fillScreen": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-900"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 8,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-903"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 8,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-901"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 14,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-902"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 14,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-904"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "title": "Open-Meteo Docs",
+        "type": "link",
+        "icon": "external link",
+        "tooltip": "Forecast & Marine API documentation",
+        "url": "https://open-meteo.com/en/docs",
+        "tags": [],
+        "asDropdown": false,
+        "targetBlank": true,
+        "includeVars": false,
+        "keepTime": false
+      },
+      {
+        "title": "NOAA CO-OPS Station Lookup",
+        "type": "link",
+        "icon": "external link",
+        "tooltip": "Find your local tide and water-temp station IDs",
+        "url": "https://tidesandcurrents.noaa.gov/",
+        "tags": [],
+        "asDropdown": false,
+        "targetBlank": true,
+        "includeVars": false,
+        "keepTime": false
+      }
+    ],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "fishing",
+      "weather",
+      "tides",
+      "noaa",
+      "open-meteo",
+      "marine",
+      "boating",
+      "atlantic"
+    ],
+    "timeSettings": {
+      "timezone": "browser",
+      "from": "now",
+      "to": "now+3d",
+      "autoRefresh": "1h",
+      "autoRefreshIntervals": [
+        "5s",
+        "10s",
+        "30s",
+        "1m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "1d"
+      ],
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "title": "Live Marine Weather for Boaters",
+    "variables": [
+      {
+        "kind": "DatasourceVariable",
+        "spec": {
+          "name": "datasource",
+          "pluginId": "yesoreyeram-infinity-datasource",
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "label": "Data Source",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "name": "location_name",
+          "current": {
+            "text": "West Palm Beach",
+            "value": "West Palm Beach"
+          },
+          "query": "West Palm Beach",
+          "label": "Location Name",
+          "hide": "dontHide",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "name": "latitude",
+          "current": {
+            "text": "26.715",
+            "value": "26.715"
+          },
+          "query": "26.715",
+          "label": "Latitude",
+          "hide": "dontHide",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "name": "longitude",
+          "current": {
+            "text": "-80.053",
+            "value": "-80.053"
+          },
+          "query": "-80.053",
+          "label": "Longitude",
+          "hide": "dontHide",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "name": "tide_station",
+          "current": {
+            "text": "8722588",
+            "value": "8722588"
+          },
+          "query": "8722588",
+          "label": "NOAA Tide Station",
+          "hide": "dontHide",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "name": "water_temp_station",
+          "current": {
+            "text": "8722670",
+            "value": "8722670"
+          },
+          "query": "8722670",
+          "label": "NOAA Water Temp Station",
+          "hide": "dontHide",
+          "skipUrlSync": false
+        }
+      }
+    ]
+  },
+  "gnetId": 25118
+}
